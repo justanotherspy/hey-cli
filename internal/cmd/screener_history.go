@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/basecamp/hey-sdk/go/pkg/generated"
+	hey "github.com/basecamp/hey-sdk/go/pkg/hey"
 
 	"github.com/basecamp/hey-cli/internal/apierr"
 	"github.com/basecamp/hey-cli/internal/output"
@@ -109,25 +110,31 @@ func (c *screenerHistoryCommand) run(cmd *cobra.Command, _ []string) error {
 // readScreenedClearances reads one page of decisions, following the opaque
 // geared_pagination cursor the way readPendingClearances does.
 func readScreenedClearances(ctx context.Context, cursor string) (pageResult[screenedClearance], error) {
-	page, err := sdk.Clearances().ScreenedPage(ctx, cursor)
-	if err != nil {
-		return pageResult[screenedClearance]{}, apierr.FromSDK(err)
-	}
-	if page == nil {
-		return pageResult[screenedClearance]{}, nil
-	}
+	return screenedClearancesReader(sdk)(ctx, cursor)
+}
 
-	var screened []screenedClearance
-	for _, clearance := range page.Clearances {
-		screened = append(screened, screenedClearanceFor(clearance))
+func screenedClearancesReader(client *hey.Client) pageReader[screenedClearance] {
+	return func(ctx context.Context, cursor string) (pageResult[screenedClearance], error) {
+		page, err := client.Clearances().ScreenedPage(ctx, cursor)
+		if err != nil {
+			return pageResult[screenedClearance]{}, apierr.FromSDK(err)
+		}
+		if page == nil {
+			return pageResult[screenedClearance]{}, nil
+		}
+
+		var screened []screenedClearance
+		for _, clearance := range page.Clearances {
+			screened = append(screened, screenedClearanceFor(clearance))
+		}
+		return pageResult[screenedClearance]{Items: screened, Cursor: page.NextPage}, nil
 	}
-	return pageResult[screenedClearance]{Items: screened, Cursor: page.NextPage}, nil
 }
 
 func screenedClearanceFor(clearance generated.Clearance) screenedClearance {
 	return screenedClearance{
 		ID:      clearance.Id,
-		Status:  clearance.Status,
+		Status:  string(clearance.Status),
 		Name:    clearance.Petitioner.Name,
 		Email:   clearance.Petitioner.EmailAddress,
 		Decided: formatDate(clearance.UpdatedAt),
