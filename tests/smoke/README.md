@@ -83,6 +83,38 @@ Keep strict mode enabled. These prerequisites do not justify skipping a failing 
 image or delivery assertion. Haystack's `bin/setup` can discard uncommitted schema dumps;
 read its instructions before rerunning it.
 
+## Individual message deletion
+
+`TestMessageDeleteSender` and `TestMessageDeleteExplicit` each create an owned thread
+with mail from two distinct addresses and an internal note. They require the locally
+routed non-default `HEY_SMOKE_FROM` sender described below (and
+`HEY_SMOKE_SENDER_ACCOUNT` when ambiguous). The disposable identity must have an explicitly
+chosen default sender in that account (`account senders` reports `default: true`), distinct
+from the alternate. Give the fixture enough sending allowance for five setup emails;
+freshly seeded accounts can otherwise hit new-signup limits. Do not raise a real account's
+allowance or change its default merely to run these checks.
+
+Each previews without changing the thread,
+deletes only the selected email, and compares exact remaining entry IDs plus independent
+browser body readbacks. Email bodies are in opaque frames: the readback waits for HEY's
+frame-rendered print snapshots and checks those, not the parent page's excerpts. Internal
+notes are checked separately in the parent page.
+`TestMessageDeleteRefusesWholeThread` verifies that selecting a
+thread's only entry fails without changing it. Cleanup moves only owned fixture threads
+to Trash and independently confirms them there.
+
+After the verification skill's ownership, routing/capture and doctor prerequisites:
+
+```bash
+.agents/skills/verify-hey-cli/scripts/smoke --timeout 5m \
+  TestMessageDeleteSender TestMessageDeleteExplicit TestMessageDeleteRefusesWholeThread
+```
+
+These cases do not establish a keep-thread guarantee under races or mixed active/spam
+statuses, nor shared-thread visibility to another signed-in person. Partial failures and
+incomplete reads have focused unit coverage; a compiled or skipped live case is not live
+proof.
+
 ## Cookie-removal verification
 
 The opt-in `verification` build tag adds a local HTTPS regression check. Supply a
