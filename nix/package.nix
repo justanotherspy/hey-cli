@@ -12,13 +12,13 @@ buildGoModule.override { inherit go; } (finalAttrs: {
   pname = "hey";
   # Bumped by `make update-nix-hash VERSION=vX.Y.Z` before each stable
   # release; scripts/release.sh refuses to tag until it matches.
-  version = "1.14.0";
+  version = "1.15.0";
 
   src = lib.cleanSource ./..;
 
   # To update: run `make update-nix-hash` (Docker). It rewrites this quoted
   # value in place, so keep it a string literal rather than lib.fakeHash.
-  vendorHash = "sha256-zmL+2SD3Gtj24yfK8tAzBvwKFpm5DAHB1qPJqU0BSa8=";
+  vendorHash = "sha256-UiD4Zu2i8CuuW+zTqr5ZLtyhQh0ZRGBaTSgZrkZVzx0=";
 
   subPackages = [ "cmd/hey" ];
 
